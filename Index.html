@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Save the Bacon — The Glenwood Hotel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: #141414;
+      color: #f5f1e6;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100dvh;
+      max-height: 740px;
+      background: #1f1d1a;
+      border: 2px solid #3a352f;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: bold;
+      pointer-events: none;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 18, 16, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      gap: 16px;
+    }
+    .ticket {
+      background: #f5f1e6;
+      color: #181818;
+      padding: 18px;
+      width: 100%;
+      border-top: 6px dashed #141414;
+      border-bottom: 6px dashed #141414;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .ticket h2 { font-size: 17px; border-bottom: 1px dashed #181818; padding-bottom: 6px; margin-bottom: 8px; }
+    button {
+      background: #d94e34;
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      cursor: pointer;
+      width: 100%;
+      border-radius: 4px;
+    }
+    button:active { transform: scale(0.98); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <div class="hud">
+      <span>SCORE: <strong id="score">0</strong></span>
+      <span>BEST: <strong id="best">0</strong></span>
+      <span>SHIFT: <strong id="time">45</strong>s</span>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <div class="ticket">
+        <h2>THE GLENWOOD HOTEL</h2>
+        <p><strong>CHEF:</strong> "BACON"</p>
+        <p><strong>STATION:</strong> HOT PASS</p>
+        <p style="margin-top:8px;">Friday dinner rush is slammed. Drag left/right to catch prime ingredients and dodge burnt pans &amp; dropped tickets.</p>
+        <p style="margin-top:8px;">🥓 +10 | 🍳 +15 | 🔥 -15</p>
+      </div>
+      <button id="start-btn">CLOCK IN &amp; PLAY</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="ticket">
+        <h2>SHIFT REPORT — GLENWOOD</h2>
+        <p><strong>CHEF ON DUTY:</strong> BACON</p>
+        <p><strong>FINAL SCORE:</strong> <span id="final-score">0</span></p>
+        <p><strong>PERSONAL BEST:</strong> <span id="final-best">0</span></p>
+        <p id="verdict" style="margin-top:10px; font-weight:bold;"></p>
+      </div>
+      <button id="retry-btn">FIRE ANOTHER SHIFT</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('game-wrap');
+
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const timeEl = document.getElementById('time');
+    const startScreen = document.getElementById('start-screen');
+    const endScreen = document.getElementById('end-screen');
+
+    let W, H;
+    function resize() {
+      W = canvas.width = wrap.clientWidth;
+      H = canvas.height = wrap.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Synthesized Kitchen Sound Effects (Web Audio API)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function playTone(freq, type, duration, vol = 0.15) {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const sfx = {
+      bell: () => { playTone(1318, 'sine', 0.35, 0.2); setTimeout(() => playTone(1760, 'sine', 0.4, 0.12), 60); },
+      good: () => playTone(660, 'triangle', 0.14, 0.15),
+      bad: () => playTone(120, 'sawtooth', 0.25, 0.2)
+    };
+
+    const ITEMS = [
+      { emoji: '🥓', pts: 10, weight: 45 },
+      { emoji: '🍳', pts: 15, weight: 25 },
+      { emoji: '🔥', pts: -15, weight: 20 },
+      { emoji: '🧾', pts: -10, weight: 10 }
+    ];
+
+    let player = { x: 0, y: 0, w: 68, h: 48 };
+    let drops = [];
+    let popups = [];
+    let score = 0;
+    let best = Number(localStorage.getItem('glenwood_bacon_best') || 0);
+    let timeLeft = 45;
+    let running = false;
+    let spawnTimer = 0;
+    let lastTime = 0;
+    let countdownInterval;
+
+    bestEl.textContent = best;
+
+    function pickItem() {
+      const r = Math.random() * 100;
+      let acc = 0;
+      for (const item of ITEMS) {
+        acc += item.weight;
+        if (r <= acc) return item;
+      }
+      return ITEMS[0];
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 45;
+      drops = [];
+      popups = [];
+      player.x = W / 2;
+      player.y = H - 75;
+      scoreEl.textContent = 0;
+      timeEl.textContent = 45;
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      running = true;
+      lastTime = performance.now();
+      sfx.bell();
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        if (!running) return;
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+
+      requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(countdownInterval);
+      sfx.bell();
+      if (score > best) {
+        best = score;
+        localStorage.setItem('glenwood_bacon_best', best);
+        bestEl.textContent = best;
+      }
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-best').textContent = best;
+
+      let verdict = "Kitchen Porter material. Back to the dish pit.";
+      if (score >= 150) verdict = "Solid shift, Chef Bacon. Head Chef approves.";
+      if (score >= 280) verdict = "LEGEND OF THE GLENWOOD. Pint's on me.";
+      document.getElementById('verdict').textContent = verdict;
+
+      endScreen.classList.remove('hidden');
+    }
+
+    function movePlayer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, x));
+    }
+
+    canvas.addEventListener('pointermove', (e) => { if (running) movePlayer(e.clientX); });
+    canvas.addEventListener('pointerdown', (e) => { if (running) movePlayer(e.clientX); });
+
+    function loop(now) {
+      if (!running) return;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      // Speed scales up as shift progresses
+      const difficulty = 1 + (45 - timeLeft) * 0.025;
+      spawnTimer += dt * difficulty;
+      if (spawnTimer > 0.52) {
+        spawnTimer = 0;
+        const spec = pickItem();
+        drops.push({
+          x: 28 + Math.random() * (W - 56),
+          y: -30,
+          speed: (210 + Math.random() * 110) * difficulty,
+          ...spec
+        });
+      }
+
+      // Draw Kitchen Tile Grid
+      ctx.fillStyle = '#1f1d1a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#292622';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Draw Player (Chef Bacon + Pan)
+      ctx.font = '38px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('👨‍🍳', player.x, player.y);
+      ctx.fillStyle = '#d94e34';
+      ctx.fillRect(player.x - 28, player.y + 22, 56, 6);
+
+      // Update & Draw Drops
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        d.y += d.speed * dt;
+        ctx.font = '32px serif';
+        ctx.fillText(d.emoji, d.x, d.y);
+
+        // Collision check
+        if (Math.abs(d.x - player.x) < 42 && Math.abs(d.y - player.y) < 34) {
+          score = Math.max(0, score + d.pts);
+          scoreEl.textContent = score;
+          d.pts > 0 ? sfx.good() : sfx.bad();
+          popups.push({ x: d.x, y: d.y, text: (d.pts > 0 ? '+' : '') + d.pts, color: d.pts > 0 ? '#7ae582' : '#ff595e', life: 0.7 });
+          drops.splice(i, 1);
+          continue;
+        }
+        if (d.y > H + 40) drops.splice(i, 1);
+      }
+
+      // Floating Score Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.y -= 45 * dt;
+        p.life -= dt;
+        ctx.font = 'bold 18px Courier New';
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        if (p.life <= 0) popups.splice(i, 1);
+      }
+
+      requestAnimationFrame(loop);
+    }
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('retry-btn').addEventListener('click', startGame);
+  </script>
+</body>
+</html>
