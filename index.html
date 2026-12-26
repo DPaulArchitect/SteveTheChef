@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta property="og:title" content="THE GLENWOOD HOTEL — Save the Bacon" /> 
-  <meta property="og:description" content="URGENT: Friday dinner rush cover needed on the Hot Pass. Tap to clock in." /> 
-  <meta property="og:type" content="website" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Steve The Chef Stars in Save the Bacon — The Glenwood Hotel</title>
+  <title>Steve The Chef - Save The Bacon - The Glenwood Hotel</title>
+  <meta property="og:title" content="Steve The Chef - Save The Bacon - The Glenwood Hotel" />
+  <meta property="og:description" content="5 shifts on the Hot Pass: Catch Rush, Prep Match-3, and Ultimate Kitchen Blast." />
+  <meta property="og:type" content="website" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body {
@@ -14,46 +14,123 @@
       color: #f5f1e6;
       font-family: 'Courier New', Courier, monospace;
       display: flex;
-      flex-direction: column;
-      align-items: center;
       justify-content: center;
+      align-items: center;
       min-height: 100dvh;
       overflow: hidden;
     }
     #game-wrap {
       position: relative;
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       height: 100dvh;
-      max-height: 740px;
+      max-height: 760px;
       background: #1f1d1a;
       border: 2px solid #3a352f;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .hud {
+      padding: 10px 14px;
+      background: #161412;
+      border-bottom: 1px dashed #3a352f;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: bold;
+      z-index: 5;
+    }
+    .hud-sub {
+      padding: 6px 14px;
+      background: #25221e;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d4c8b0;
+      z-index: 5;
+    }
+    #play-area {
+      position: relative;
+      flex: 1;
+      width: 100%;
       overflow: hidden;
     }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    .hud {
-      position: absolute;
-      top: 12px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 16px;
-      font-weight: bold;
-      pointer-events: none;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-    }
-    .overlay {
+    #match-wrap {
       position: absolute;
       inset: 0;
-      background: rgba(20, 18, 16, 0.92);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      padding: 14px;
+      background: #1f1d1a;
+    }
+    #match-grid {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      max-width: 370px;
+      aspect-ratio: 1 / 1;
+      background: #141311;
+      padding: 8px;
+      border: 2px solid #3a352f;
+      border-radius: 6px;
+    }
+    .tile {
+      background: #2b2723;
+      border: 2px solid #3d3731;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+    }
+    .tile.selected {
+      background: #4a3525;
+      border-color: #ff9f1c;
+      transform: scale(1.08);
+    }
+    #ult-btn {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: auto;
+      padding: 10px 18px;
+      font-size: 14px;
+      background: #3a352f;
+      color: #888;
+      border: 2px solid #555;
+      border-radius: 20px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    #ult-btn.ready {
+      background: linear-gradient(90deg, #d94e34, #ff9f1c);
+      color: #fff;
+      border-color: #fff;
+      pointer-events: auto;
+      box-shadow: 0 0 16px rgba(255, 159, 28, 0.75);
+      animation: pulse 0.9s infinite alternate;
+    }
+    @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 16, 14, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
       text-align: center;
-      gap: 16px;
+      gap: 14px;
+      z-index: 20;
     }
     .ticket {
       background: #f5f1e6;
@@ -63,85 +140,147 @@
       border-top: 6px dashed #141414;
       border-bottom: 6px dashed #141414;
       text-align: left;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.5;
     }
-    .ticket h2 { font-size: 17px; border-bottom: 1px dashed #181818; padding-bottom: 6px; margin-bottom: 8px; }
-    button {
+    .ticket h2 { font-size: 16px; border-bottom: 1px dashed #181818; padding-bottom: 6px; margin-bottom: 8px; }
+    button.cta {
       background: #d94e34;
       color: #fff;
       border: none;
-      padding: 14px 28px;
+      padding: 14px 20px;
       font-family: inherit;
-      font-size: 18px;
+      font-size: 16px;
       font-weight: bold;
       letter-spacing: 1px;
       cursor: pointer;
       width: 100%;
       border-radius: 4px;
     }
-    button:active { transform: scale(0.98); }
+    button.cta:active { transform: scale(0.98); }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div id="game-wrap">
     <div class="hud">
+      <span>SHIFT <strong id="lvl-num">1</strong>/5</span>
       <span>SCORE: <strong id="score">0</strong></span>
       <span>BEST: <strong id="best">0</strong></span>
-      <span>SHIFT: <strong id="time">45</strong>s</span>
+    </div>
+    <div class="hud-sub">
+      <span id="goal-label">GOAL: 120</span>
+      <span id="status-label">PASS: LIVE</span>
+      <span id="counter-label">TIME: 30s</span>
     </div>
 
-    <canvas id="canvas"></canvas>
-
-    <!-- Start Screen -->
-    <div id="start-screen" class="overlay">
-      <div class="ticket">
-        <h2>THE GLENWOOD HOTEL</h2>
-        <p><strong>CHEF:</strong> "BACON"</p>
-        <p><strong>STATION:</strong> HOT PASS</p>
-        <p style="margin-top:8px;">Friday dinner rush is slammed. Drag left/right to catch prime ingredients and dodge burnt pans &amp; dropped tickets.</p>
-        <p style="margin-top:8px;">🥓 +10 | 🍳 +15 | 🔥 -15</p>
+    <div id="play-area">
+      <canvas id="canvas"></canvas>
+      <div id="match-wrap" class="hidden">
+        <div id="match-grid"></div>
       </div>
-      <button id="start-btn">CLOCK IN &amp; PLAY</button>
-    </div>
+      <button id="ult-btn" class="hidden">💥 BLAST: 0%</button>
 
-    <!-- Game Over Screen -->
-    <div id="end-screen" class="overlay hidden">
-      <div class="ticket">
-        <h2>SHIFT REPORT — GLENWOOD</h2>
-        <p><strong>CHEF ON DUTY:</strong> BACON</p>
-        <p><strong>FINAL SCORE:</strong> <span id="final-score">0</span></p>
-        <p><strong>PERSONAL BEST:</strong> <span id="final-best">0</span></p>
-        <p id="verdict" style="margin-top:10px; font-weight:bold;"></p>
+      <div id="brief-screen" class="overlay">
+        <div class="ticket">
+          <h2 id="brief-title">Steve The Chef - Save The Bacon - The Glenwood Hotel</h2>
+          <p><strong>CHEF:</strong> STEVE "BACON"</p>
+          <p id="brief-station"><strong>SHIFT 1:</strong> STARTER PASS</p>
+          <p id="brief-desc" style="margin-top:8px;">Catch prime ingredients and dodge burnt pans to clear the dinner rush.</p>
+          <p id="brief-legend" style="margin-top:8px; font-weight:bold;">🥓 +10 | 🍳 +15 | 🔥 -15 | 🧾 -10</p>
+        </div>
+        <button id="start-btn" class="cta">CLOCK IN &amp; FIRE</button>
       </div>
-      <button id="retry-btn">FIRE ANOTHER SHIFT</button>
+
+      <div id="end-screen" class="overlay hidden">
+        <div class="ticket">
+          <h2 id="end-title">SHIFT REPORT — GLENWOOD</h2>
+          <p><strong>CHEF ON DUTY:</strong> STEVE "BACON"</p>
+          <p><strong>REACHED:</strong> SHIFT <span id="end-lvl">1</span>/5</p>
+          <p><strong>TOTAL SCORE:</strong> <span id="final-score">0</span></p>
+          <p><strong>ALL-TIME BEST:</strong> <span id="final-best">0</span></p>
+          <p id="verdict" style="margin-top:10px; font-weight:bold;"></p>
+        </div>
+        <button id="retry-btn" class="cta">RESTART FROM SHIFT 1</button>
+      </div>
     </div>
   </div>
-
   <script>
+    const LEVELS = [
+      {
+        num: 1, mode: 'catch', title: 'SHIFT 1: STARTER PASS',
+        desc: 'Drag left/right to catch bacon & eggs. Dodge burnt pans and dropped tickets!',
+        legend: '🥓 +10 | 🍳 +15 | 🔥 -15 | 🧾 -10',
+        goal: 120, duration: 30, spawnRate: 0.56, speedMult: 1.0, powerups: false,
+        items: [
+          { emoji: '🥓', pts: 10, weight: 45 },
+          { emoji: '🍳', pts: 15, weight: 25 },
+          { emoji: '🔥', pts: -15, weight: 20 },
+          { emoji: '🧾', pts: -10, weight: 10 }
+        ]
+      },
+      {
+        num: 2, mode: 'match', title: 'SHIFT 2: PREP STATION (MATCH-3)',
+        desc: 'Tap two adjacent ingredients to swap and match 3+ in a row. Hit the target score before moves run out!',
+        legend: 'MATCH 3 = +30 | MATCH 4+ = +60',
+        goal: 300, size: 6, moves: 16,
+        emojis: ['🥓', '🍳', '🧀', '🍅', '🍄']
+      },
+      {
+        num: 3, mode: 'catch', title: 'SHIFT 3: FRIDAY DINNER RUSH',
+        desc: 'Orders are flying! Ribeye steaks & burgers added—watch out for spoiled food!',
+        legend: '🥓+10 🥩+20 🍔+25 | 🔥-15 💀-25',
+        goal: 480, duration: 35, spawnRate: 0.43, speedMult: 1.32, powerups: false,
+        items: [
+          { emoji: '🥓', pts: 10, weight: 30 },
+          { emoji: '🥩', pts: 20, weight: 22 },
+          { emoji: '🍔', pts: 25, weight: 15 },
+          { emoji: '🔥', pts: -15, weight: 18 },
+          { emoji: '💀', pts: -25, weight: 15 }
+        ]
+      },
+      {
+        num: 4, mode: 'match', title: 'SHIFT 4: VIP TASTING MENU (HARD)',
+        desc: '7×7 prep board with 6 ingredients and tighter moves. Chain combos to clear the VIP table!',
+        legend: 'MATCH 3 = +30 | COMBO CHAIN = +50',
+        goal: 820, size: 7, moves: 15,
+        emojis: ['🥓', '🍳', '🧀', '🍅', '🍄', '🌶️']
+      },
+      {
+        num: 5, mode: 'catch', title: 'SHIFT 5: LATE-NIGHT FINALE',
+        desc: 'Grab 🛡️ Shields to block hazards! Every catch charges your 💥 KITCHEN BLAST to vaporize the screen!',
+        legend: '🛡️ SHIELD | ⚡ +35% BLAST CHARGE',
+        goal: 1250, duration: 40, spawnRate: 0.34, speedMult: 1.55, powerups: true,
+        items: [
+          { emoji: '🥓', pts: 15, weight: 28 },
+          { emoji: '🥩', pts: 25, weight: 20 },
+          { emoji: '🍔', pts: 30, weight: 12 },
+          { emoji: '🛡️', pts: 10, weight: 8, type: 'shield' },
+          { emoji: '⚡', pts: 15, weight: 8, type: 'charge' },
+          { emoji: '🔥', pts: -20, weight: 13 },
+          { emoji: '💀', pts: -30, weight: 11 }
+        ]
+      }
+    ];
+
+    const playArea = document.getElementById('play-area');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const wrap = document.getElementById('game-wrap');
-
+    const matchWrap = document.getElementById('match-wrap');
+    const matchGrid = document.getElementById('match-grid');
+    const ultBtn = document.getElementById('ult-btn');
+    const lvlNumEl = document.getElementById('lvl-num');
     const scoreEl = document.getElementById('score');
     const bestEl = document.getElementById('best');
-    const timeEl = document.getElementById('time');
-    const startScreen = document.getElementById('start-screen');
+    const goalLabel = document.getElementById('goal-label');
+    const statusLabel = document.getElementById('status-label');
+    const counterLabel = document.getElementById('counter-label');
+    const briefScreen = document.getElementById('brief-screen');
     const endScreen = document.getElementById('end-screen');
 
-    let W, H;
-    function resize() {
-      W = canvas.width = wrap.clientWidth;
-      H = canvas.height = wrap.clientHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    // Synthesized Kitchen Sound Effects (Web Audio API)
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx;
-    function playTone(freq, type, duration, vol = 0.15) {
+    function playTone(freq, type, duration, vol = 0.14) {
       if (!audioCtx) audioCtx = new AudioCtx();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
@@ -157,85 +296,179 @@
     }
 
     const sfx = {
-      bell: () => { playTone(1318, 'sine', 0.35, 0.2); setTimeout(() => playTone(1760, 'sine', 0.4, 0.12), 60); },
-      good: () => playTone(660, 'triangle', 0.14, 0.15),
-      bad: () => playTone(120, 'sawtooth', 0.25, 0.2)
+      bell: () => { playTone(1318, 'sine', 0.3, 0.18); setTimeout(() => playTone(1760, 'sine', 0.35, 0.12), 60); },
+      good: () => playTone(660, 'triangle', 0.13, 0.14),
+      bad: () => playTone(115, 'sawtooth', 0.24, 0.18),
+      shield: () => { playTone(523, 'sine', 0.15, 0.15); setTimeout(() => playTone(784, 'sine', 0.2, 0.15), 70); },
+      blast: () => { playTone(180, 'sawtooth', 0.45, 0.25); setTimeout(() => playTone(90, 'square', 0.5, 0.22), 80); }
     };
 
-    const ITEMS = [
-      { emoji: '🥓', pts: 10, weight: 45 },
-      { emoji: '🍳', pts: 15, weight: 25 },
-      { emoji: '🔥', pts: -15, weight: 20 },
-      { emoji: '🧾', pts: -10, weight: 10 }
-    ];
-
-    let player = { x: 0, y: 0, w: 68, h: 48 };
-    let drops = [];
-    let popups = [];
+    let currentLvlIdx = 0;
     let score = 0;
-    let best = Number(localStorage.getItem('glenwood_bacon_best') || 0);
-    let timeLeft = 45;
-    let running = false;
-    let spawnTimer = 0;
-    let lastTime = 0;
-    let countdownInterval;
-
+    let best = Number(localStorage.getItem('glenwood_bacon_best5') || 0);
     bestEl.textContent = best;
 
-    function pickItem() {
-      const r = Math.random() * 100;
-      let acc = 0;
-      for (const item of ITEMS) {
-        acc += item.weight;
-        if (r <= acc) return item;
-      }
-      return ITEMS[0];
-    }
+    let W, H;
+    let player = { x: 0, y: 0, w: 68, h: 48 };
+    let drops = new Array();
+    let popups = new Array();
+    let runningCatch = false;
+    let timeLeft = 30;
+    let spawnTimer = 0;
+    let lastTime = 0;
+    let timerInterval;
+    let hasShield = false;
+    let ultCharge = 0;
+    let flashAlpha = 0;
 
-    function startGame() {
-      score = 0;
-      timeLeft = 45;
-      drops = [];
-      popups = [];
-      player.x = W / 2;
-      player.y = H - 75;
-      scoreEl.textContent = 0;
-      timeEl.textContent = 45;
-      startScreen.classList.add('hidden');
+    function resize() {
+      W = canvas.width = playArea.clientWidth;
+      H = canvas.height = playArea.clientHeight;
+      if (player.x === 0) player.x = W / 2;
+      player.y = H - 82;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function showBriefing(idx) {
+      currentLvlIdx = idx;
+      const lvl = LEVELS[idx];
+      lvlNumEl.textContent = lvl.num;
+      goalLabel.textContent = `GOAL: ${lvl.goal}`;
+      document.getElementById('brief-title').textContent = lvl.num === 1
+        ? 'Steve The Chef - Save The Bacon - The Glenwood Hotel'
+        : `SHIFT ${lvl.num} READY!`;
+      document.getElementById('brief-station').innerHTML = `<strong>${lvl.title}</strong>`;
+      document.getElementById('brief-desc').textContent = lvl.desc;
+      document.getElementById('brief-legend').textContent = lvl.legend;
+      document.getElementById('start-btn').textContent = lvl.num === 1 ? 'CLOCK IN & FIRE' : `START SHIFT ${lvl.num}`;
+      briefScreen.classList.remove('hidden');
       endScreen.classList.add('hidden');
-      running = true;
-      lastTime = performance.now();
-      sfx.bell();
-
-      clearInterval(countdownInterval);
-      countdownInterval = setInterval(() => {
-        if (!running) return;
-        timeLeft--;
-        timeEl.textContent = timeLeft;
-        if (timeLeft <= 0) endGame();
-      }, 1000);
-
-      requestAnimationFrame(loop);
     }
 
-    function endGame() {
-      running = false;
-      clearInterval(countdownInterval);
+    function launchLevel() {
+      briefScreen.classList.add('hidden');
+      const lvl = LEVELS[currentLvlIdx];
       sfx.bell();
+      if (lvl.mode === 'catch') {
+        matchWrap.classList.add('hidden');
+        canvas.classList.remove('hidden');
+        startCatchLevel(lvl);
+      } else {
+        canvas.classList.add('hidden');
+        ultBtn.classList.add('hidden');
+        matchWrap.classList.remove('hidden');
+        startMatchLevel(lvl);
+      }
+    }
+
+    function addScore(pts) {
+      score = Math.max(0, score + pts);
+      scoreEl.textContent = score;
       if (score > best) {
         best = score;
-        localStorage.setItem('glenwood_bacon_best', best);
+        localStorage.setItem('glenwood_bacon_best5', best);
         bestEl.textContent = best;
       }
+    }
+
+    function completeOrFailLevel() {
+      const lvl = LEVELS[currentLvlIdx];
+      if (score >= lvl.goal) {
+        if (currentLvlIdx + 1 < LEVELS.length) {
+          showBriefing(currentLvlIdx + 1);
+        } else {
+          finishGame(true);
+        }
+      } else {
+        finishGame(false);
+      }
+    }
+
+    function finishGame(wonAll) {
+      runningCatch = false;
+      clearInterval(timerInterval);
+      ultBtn.classList.add('hidden');
+      sfx.bell();
+      document.getElementById('end-title').textContent = wonAll ? '🏆 ALL 5 SHIFTS CLEARED!' : 'SHIFT FAILED — SHORT ON ORDERS';
+      document.getElementById('end-lvl').textContent = LEVELS[currentLvlIdx].num;
       document.getElementById('final-score').textContent = score;
       document.getElementById('final-best').textContent = best;
-
-      let verdict = "Kitchen Porter material. Back to the dish pit.";
-      if (score >= 150) verdict = "Solid shift, Chef Bacon. Head Chef approves.";
-      if (score >= 280) verdict = "LEGEND OF THE GLENWOOD. Pint's on me.";
-      document.getElementById('verdict').textContent = verdict;
-
+      document.getElementById('verdict').textContent = wonAll
+        ? "EXECUTIVE HEAD CHEF OF THE GLENWOOD! Pint's on me, Steve."
+        : `Needed ${LEVELS[currentLvlIdx].goal} pts to clear Shift ${LEVELS[currentLvlIdx].num}. Fire another shift!`;
       endScreen.classList.remove('hidden');
+    }
+
+    function pickItem(items) {
+      const r = Math.random() * 100;
+      let acc = 0;
+      for (const it of items) {
+        acc += it.weight;
+        if (r <= acc) return it;
+      }
+      return items[0];
+    }
+
+    function updatePowerupHUD(lvl) {
+      if (!lvl.powerups) {
+        statusLabel.textContent = 'PASS: LIVE';
+        ultBtn.classList.add('hidden');
+        return;
+      }
+      statusLabel.textContent = hasShield ? '🛡️ SHIELD ON' : '🛡️ NONE';
+      ultBtn.classList.remove('hidden');
+      if (ultCharge >= 100) {
+        ultBtn.textContent = '💥 FIRE KITCHEN BLAST!';
+        ultBtn.classList.add('ready');
+      } else {
+        ultBtn.textContent = `💥 BLAST: ${Math.floor(ultCharge)}%`;
+        ultBtn.classList.remove('ready');
+      }
+    }
+
+    function triggerUltimate() {
+      if (!runningCatch || ultCharge < 100) return;
+      ultCharge = 0;
+      flashAlpha = 0.85;
+      sfx.blast();
+      let cleared = 0;
+      drops.forEach(d => {
+        cleared += 15;
+        popups.push({ x: d.x, y: d.y, text: '+15💥', color: '#ffbe0b', life: 0.8 });
+      });
+      drops = new Array();
+      addScore(cleared || 50);
+      updatePowerupHUD(LEVELS[currentLvlIdx]);
+    }
+    ultBtn.addEventListener('click', triggerUltimate);
+
+    function startCatchLevel(lvl) {
+      resize();
+      drops = new Array();
+      popups = new Array();
+      timeLeft = lvl.duration;
+      hasShield = false;
+      ultCharge = 0;
+      spawnTimer = 0;
+      counterLabel.textContent = `TIME: ${timeLeft}s`;
+      updatePowerupHUD(lvl);
+      runningCatch = true;
+      lastTime = performance.now();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!runningCatch) return;
+        timeLeft--;
+        counterLabel.textContent = `TIME: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          runningCatch = false;
+          clearInterval(timerInterval);
+          completeOrFailLevel();
+        }
+      }, 1000);
+
+      requestAnimationFrame(catchLoop);
     }
 
     function movePlayer(clientX) {
@@ -243,30 +476,28 @@
       const x = clientX - rect.left;
       player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, x));
     }
+    canvas.addEventListener('pointermove', (e) => { if (runningCatch) movePlayer(e.clientX); });
+    canvas.addEventListener('pointerdown', (e) => { if (runningCatch) movePlayer(e.clientX); });
 
-    canvas.addEventListener('pointermove', (e) => { if (running) movePlayer(e.clientX); });
-    canvas.addEventListener('pointerdown', (e) => { if (running) movePlayer(e.clientX); });
-
-    function loop(now) {
-      if (!running) return;
-      const dt = (now - lastTime) / 1000;
+    function catchLoop(now) {
+      if (!runningCatch) return;
+      const lvl = LEVELS[currentLvlIdx];
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Speed scales up as shift progresses
-      const difficulty = 1 + (45 - timeLeft) * 0.025;
-      spawnTimer += dt * difficulty;
-      if (spawnTimer > 0.52) {
+      const ramp = 1 + (lvl.duration - timeLeft) * 0.018;
+      spawnTimer += dt * ramp;
+      if (spawnTimer >= lvl.spawnRate) {
         spawnTimer = 0;
-        const spec = pickItem();
+        const spec = pickItem(lvl.items);
         drops.push({
           x: 28 + Math.random() * (W - 56),
-          y: -30,
-          speed: (210 + Math.random() * 110) * difficulty,
+          y: -28,
+          speed: (210 + Math.random() * 105) * lvl.speedMult * ramp,
           ...spec
         });
       }
 
-      // Draw Kitchen Tile Grid
       ctx.fillStyle = '#1f1d1a';
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#292622';
@@ -274,7 +505,13 @@
       for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
       for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
-      // Draw Player (Chef Bacon + Pan)
+      if (hasShield) {
+        ctx.strokeStyle = '#4cc9f0';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y + 4, 42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.font = '38px serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -282,40 +519,219 @@
       ctx.fillStyle = '#d94e34';
       ctx.fillRect(player.x - 28, player.y + 22, 56, 6);
 
-      // Update & Draw Drops
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i];
         d.y += d.speed * dt;
         ctx.font = '32px serif';
         ctx.fillText(d.emoji, d.x, d.y);
 
-        // Collision check
         if (Math.abs(d.x - player.x) < 42 && Math.abs(d.y - player.y) < 34) {
-          score = Math.max(0, score + d.pts);
-          scoreEl.textContent = score;
-          d.pts > 0 ? sfx.good() : sfx.bad();
-          popups.push({ x: d.x, y: d.y, text: (d.pts > 0 ? '+' : '') + d.pts, color: d.pts > 0 ? '#7ae582' : '#ff595e', life: 0.7 });
+          if (d.pts < 0 && hasShield) {
+            hasShield = false;
+            sfx.shield();
+            popups.push({ x: d.x, y: d.y, text: 'BLOCKED!', color: '#4cc9f0', life: 0.8 });
+          } else {
+            addScore(d.pts);
+            if (d.type === 'shield') {
+              hasShield = true;
+              sfx.shield();
+              popups.push({ x: d.x, y: d.y, text: 'SHIELD!', color: '#4cc9f0', life: 0.8 });
+            } else if (d.type === 'charge') {
+              ultCharge = Math.min(100, ultCharge + 35);
+              sfx.good();
+              popups.push({ x: d.x, y: d.y, text: '+35%⚡', color: '#ffbe0b', life: 0.8 });
+            } else if (d.pts > 0) {
+              sfx.good();
+              if (lvl.powerups) ultCharge = Math.min(100, ultCharge + 12);
+              popups.push({ x: d.x, y: d.y, text: `+${d.pts}`, color: '#7ae582', life: 0.7 });
+            } else {
+              sfx.bad();
+              popups.push({ x: d.x, y: d.y, text: `${d.pts}`, color: '#ff595e', life: 0.7 });
+            }
+          }
+          if (lvl.powerups) updatePowerupHUD(lvl);
           drops.splice(i, 1);
           continue;
         }
         if (d.y > H + 40) drops.splice(i, 1);
       }
 
-      // Floating Score Popups
       for (let i = popups.length - 1; i >= 0; i--) {
         const p = popups[i];
         p.y -= 45 * dt;
         p.life -= dt;
-        ctx.font = 'bold 18px Courier New';
+        ctx.font = 'bold 17px Courier New';
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, p.x, p.y);
         if (p.life <= 0) popups.splice(i, 1);
       }
 
-      requestAnimationFrame(loop);
+      if (flashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 220, 130, ${flashAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+        flashAlpha -= dt * 2.2;
+      }
+
+      requestAnimationFrame(catchLoop);
     }
-    document.getElementById('start-btn').addEventListener('click', startGame);
-    document.getElementById('retry-btn').addEventListener('click', startGame);
+
+    let board = new Array();
+    let boardSize = 6;
+    let movesLeft = 16;
+    let selectedCell = null;
+    let busyMatch = false;
+
+    function startMatchLevel(lvl) {
+      boardSize = lvl.size;
+      movesLeft = lvl.moves;
+      selectedCell = null;
+      busyMatch = false;
+      statusLabel.textContent = 'PREP BOARD';
+      counterLabel.textContent = `MOVES: ${movesLeft}`;
+      matchGrid.style.gridTemplateColumns = `repeat(${boardSize}, 1fr)`;
+
+      board = Array.from({ length: boardSize }, () => Array(boardSize).fill(''));
+      for (let r = 0; r < boardSize; r++) {
+        for (let c = 0; c < boardSize; c++) {
+          let choice;
+          do {
+            choice = lvl.emojis[Math.floor(Math.random() * lvl.emojis.length)];
+          } while (
+            (c >= 2 && board[r][c - 1] === choice && board[r][c - 2] === choice) ||
+            (r >= 2 && board[r - 1][c] === choice && board[r - 2][c] === choice)
+          );
+          board[r][c] = choice;
+        }
+      }
+      renderBoard();
+    }
+
+    function renderBoard() {
+      matchGrid.innerHTML = '';
+      for (let r = 0; r < boardSize; r++) {
+        for (let c = 0; c < boardSize; c++) {
+          const div = document.createElement('div');
+          div.className = 'tile';
+          if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+            div.classList.add('selected');
+          }
+          div.style.fontSize = boardSize === 7 ? '22px' : '26px';
+          div.textContent = board[r][c];
+          div.addEventListener('click', () => onTileClick(r, c));
+          matchGrid.appendChild(div);
+        }
+      }
+    }
+
+    function findMatches() {
+      const matched = new Set();
+      for (let r = 0; r < boardSize; r++) {
+        let run = 1;
+        for (let c = 1; c <= boardSize; c++) {
+          if (c < boardSize && board[r][c] && board[r][c] === board[r][c - 1]) {
+            run++;
+          } else {
+            if (run >= 3) {
+              for (let k = c - run; k < c; k++) matched.add(`${r},${k}`);
+            }
+            run = 1;
+          }
+        }
+      }
+      for (let c = 0; c < boardSize; c++) {
+        let run = 1;
+        for (let r = 1; r <= boardSize; r++) {
+          if (r < boardSize && board[r][c] && board[r][c] === board[r - 1][c]) {
+            run++;
+          } else {
+            if (run >= 3) {
+              for (let k = r - run; k < r; k++) matched.add(`${k},${c}`);
+            }
+            run = 1;
+          }
+        }
+      }
+      return matched;
+    }
+
+    async function onTileClick(r, c) {
+      if (busyMatch) return;
+      if (!selectedCell) {
+        selectedCell = { r, c };
+        renderBoard();
+        return;
+      }
+      const dr = Math.abs(selectedCell.r - r);
+      const dc = Math.abs(selectedCell.c - c);
+      if (dr + dc !== 1) {
+        selectedCell = { r, c };
+        renderBoard();
+        return;
+      }
+
+      const prev = selectedCell;
+      selectedCell = null;
+      busyMatch = true;
+      [board[prev.r][prev.c], board[r][c]] = [board[r][c], board[prev.r][prev.c]];
+      renderBoard();
+
+      let matches = findMatches();
+      if (matches.size === 0) {
+        sfx.bad();
+        await new Promise(res => setTimeout(res, 200));
+        [board[prev.r][prev.c], board[r][c]] = [board[r][c], board[prev.r][prev.c]];
+        renderBoard();
+        busyMatch = false;
+        return;
+      }
+
+      movesLeft--;
+      counterLabel.textContent = `MOVES: ${movesLeft}`;
+
+      const lvl = LEVELS[currentLvlIdx];
+      let cascade = 1;
+      while (matches.size > 0) {
+        sfx.good();
+        const bonus = matches.size >= 4 ? 20 : 0;
+        addScore(matches.size * 10 * cascade + bonus);
+        matches.forEach(key => {
+          const [mr, mc] = key.split(',').map(Number);
+          board[mr][mc] = '';
+        });
+        renderBoard();
+        await new Promise(res => setTimeout(res, 190));
+
+        for (let col = 0; col < boardSize; col++) {
+          const colItems = new Array();
+          for (let row = boardSize - 1; row >= 0; row--) {
+            if (board[row][col]) colItems.push(board[row][col]);
+          }
+          while (colItems.length < boardSize) {
+            colItems.push(lvl.emojis[Math.floor(Math.random() * lvl.emojis.length)]);
+          }
+          for (let row = boardSize - 1; row >= 0; row--) {
+            board[row][col] = colItems[boardSize - 1 - row];
+          }
+        }
+        renderBoard();
+        await new Promise(res => setTimeout(res, 180));
+        matches = findMatches();
+        cascade++;
+      }
+
+      busyMatch = false;
+      if (score >= lvl.goal || movesLeft <= 0) {
+        setTimeout(completeOrFailLevel, 250);
+      }
+    }
+
+    document.getElementById('start-btn').addEventListener('click', launchLevel);
+    document.getElementById('retry-btn').addEventListener('click', () => {
+      score = 0;
+      scoreEl.textContent = 0;
+      showBriefing(0);
+    });
+    showBriefing(0);
   </script>
 </body>
 </html>
