@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Steve The Chef - Save The Bacon - The Glenwood Hotel</title>
   <meta property="og:title" content="Steve The Chef - Save The Bacon - The Glenwood Hotel" />
-  <meta property="og:description" content="5 shifts on the Hot Pass: Catch Rush, Prep Match-3, and Ultimate Kitchen Blast." />
+  <meta property="og:description" content="5 shifts on the Hot Pass: Catch Rush, Timed Prep Match-3, and Ultimate Kitchen Blast." />
+  <meta property="og:image" content="https://zobj.net" />
   <meta property="og:type" content="website" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
@@ -169,7 +170,7 @@
       <span>BEST: <strong id="best">0</strong></span>
     </div>
     <div class="hud-sub">
-      <span id="goal-label">GOAL: 120</span>
+      <span id="goal-label">SHIFT: 0/120</span>
       <span id="status-label">PASS: LIVE</span>
       <span id="counter-label">TIME: 30s</span>
     </div>
@@ -221,16 +222,16 @@
       },
       {
         num: 2, mode: 'match', title: 'SHIFT 2: PREP STATION (MATCH-3)',
-        desc: 'Tap two adjacent ingredients to swap and match 3+ in a row. Hit the target score before moves run out!',
-        legend: 'MATCH 3 = +30 | MATCH 4+ = +60',
-        goal: 300, size: 6, moves: 16,
+        desc: 'Swap adjacent ingredients to clear at least 10 matches before the 45s timer runs out!',
+        legend: 'GOAL: 10 MATCHES IN 45s',
+        goal: 300, minMatches: 10, duration: 45, size: 6,
         emojis: ['🥓', '🍳', '🧀', '🍅', '🍄']
       },
       {
         num: 3, mode: 'catch', title: 'SHIFT 3: FRIDAY DINNER RUSH',
         desc: 'Orders are flying! Ribeye steaks & burgers added—watch out for spoiled food!',
         legend: '🥓+10 🥩+20 🍔+25 | 🔥-15 💀-25',
-        goal: 480, duration: 35, spawnRate: 0.43, speedMult: 1.32, powerups: false,
+        goal: 220, duration: 35, spawnRate: 0.43, speedMult: 1.32, powerups: false,
         items: [
           { emoji: '🥓', pts: 10, weight: 30 },
           { emoji: '🥩', pts: 20, weight: 22 },
@@ -241,16 +242,16 @@
       },
       {
         num: 4, mode: 'match', title: 'SHIFT 4: VIP TASTING MENU (HARD)',
-        desc: '7×7 prep board with 6 ingredients and tighter moves. Chain combos to clear the VIP table!',
-        legend: 'MATCH 3 = +30 | COMBO CHAIN = +50',
-        goal: 820, size: 7, moves: 15,
+        desc: '7×7 prep board with 6 ingredients! Clear at least 14 matches within 50s for the VIP table.',
+        legend: 'GOAL: 14 MATCHES IN 50s',
+        goal: 450, minMatches: 14, duration: 50, size: 7,
         emojis: ['🥓', '🍳', '🧀', '🍅', '🍄', '🌶️']
       },
       {
         num: 5, mode: 'catch', title: 'SHIFT 5: LATE-NIGHT FINALE',
         desc: 'Grab 🛡️ Shields to block hazards! Every catch charges your 💥 KITCHEN BLAST to vaporize the screen!',
         legend: '🛡️ SHIELD | ⚡ +35% BLAST CHARGE',
-        goal: 1250, duration: 40, spawnRate: 0.34, speedMult: 1.55, powerups: true,
+        goal: 350, duration: 40, spawnRate: 0.34, speedMult: 1.55, powerups: true,
         items: [
           { emoji: '🥓', pts: 15, weight: 28 },
           { emoji: '🥩', pts: 25, weight: 20 },
@@ -305,6 +306,7 @@
 
     let currentLvlIdx = 0;
     let score = 0;
+    let levelScore = 0;
     let best = Number(localStorage.getItem('glenwood_bacon_best5') || 0);
     bestEl.textContent = best;
 
@@ -313,6 +315,7 @@
     let drops = new Array();
     let popups = new Array();
     let runningCatch = false;
+    let runningMatch = false;
     let timeLeft = 30;
     let spawnTimer = 0;
     let lastTime = 0;
@@ -320,6 +323,7 @@
     let hasShield = false;
     let ultCharge = 0;
     let flashAlpha = 0;
+    let matchesMade = 0;
 
     function resize() {
       W = canvas.width = playArea.clientWidth;
@@ -334,7 +338,9 @@
       currentLvlIdx = idx;
       const lvl = LEVELS[idx];
       lvlNumEl.textContent = lvl.num;
-      goalLabel.textContent = `GOAL: ${lvl.goal}`;
+      goalLabel.textContent = lvl.mode === 'match'
+        ? `MATCHES: 0/${lvl.minMatches}`
+        : `SHIFT: 0/${lvl.goal}`;
       document.getElementById('brief-title').textContent = lvl.num === 1
         ? 'Steve The Chef - Save The Bacon - The Glenwood Hotel'
         : `SHIFT ${lvl.num} READY!`;
@@ -348,6 +354,7 @@
 
     function launchLevel() {
       briefScreen.classList.add('hidden');
+      levelScore = 0;
       const lvl = LEVELS[currentLvlIdx];
       sfx.bell();
       if (lvl.mode === 'catch') {
@@ -364,7 +371,11 @@
 
     function addScore(pts) {
       score = Math.max(0, score + pts);
+      levelScore = Math.max(0, levelScore + pts);
       scoreEl.textContent = score;
+      if (LEVELS[currentLvlIdx].mode === 'catch') {
+        goalLabel.textContent = `SHIFT: ${levelScore}/${LEVELS[currentLvlIdx].goal}`;
+      }
       if (score > best) {
         best = score;
         localStorage.setItem('glenwood_bacon_best5', best);
@@ -374,7 +385,11 @@
 
     function completeOrFailLevel() {
       const lvl = LEVELS[currentLvlIdx];
-      if (score >= lvl.goal) {
+      const passed = lvl.mode === 'match'
+        ? matchesMade >= lvl.minMatches
+        : levelScore >= lvl.goal;
+
+      if (passed) {
         if (currentLvlIdx + 1 < LEVELS.length) {
           showBriefing(currentLvlIdx + 1);
         } else {
@@ -387,19 +402,22 @@
 
     function finishGame(wonAll) {
       runningCatch = false;
+      runningMatch = false;
       clearInterval(timerInterval);
       ultBtn.classList.add('hidden');
       sfx.bell();
+      const lvl = LEVELS[currentLvlIdx];
       document.getElementById('end-title').textContent = wonAll ? '🏆 ALL 5 SHIFTS CLEARED!' : 'SHIFT FAILED — SHORT ON ORDERS';
-      document.getElementById('end-lvl').textContent = LEVELS[currentLvlIdx].num;
+      document.getElementById('end-lvl').textContent = lvl.num;
       document.getElementById('final-score').textContent = score;
       document.getElementById('final-best').textContent = best;
       document.getElementById('verdict').textContent = wonAll
         ? "EXECUTIVE HEAD CHEF OF THE GLENWOOD! Pint's on me, Steve."
-        : `Needed ${LEVELS[currentLvlIdx].goal} pts to clear Shift ${LEVELS[currentLvlIdx].num}. Fire another shift!`;
+        : lvl.mode === 'match'
+          ? `Cleared ${matchesMade}/${lvl.minMatches} matches in Shift ${lvl.num}. Fire another shift!`
+          : `Scored ${levelScore}/${lvl.goal} pts in Shift ${lvl.num}. Fire another shift!`;
       endScreen.classList.remove('hidden');
     }
-
     function pickItem(items) {
       const r = Math.random() * 100;
       let acc = 0;
@@ -451,6 +469,7 @@
       hasShield = false;
       ultCharge = 0;
       spawnTimer = 0;
+      goalLabel.textContent = `SHIFT: 0/${lvl.goal}`;
       counterLabel.textContent = `TIME: ${timeLeft}s`;
       updatePowerupHUD(lvl);
       runningCatch = true;
@@ -577,17 +596,19 @@
 
     let board = new Array();
     let boardSize = 6;
-    let movesLeft = 16;
     let selectedCell = null;
     let busyMatch = false;
 
     function startMatchLevel(lvl) {
       boardSize = lvl.size;
-      movesLeft = lvl.moves;
+      matchesMade = 0;
+      timeLeft = lvl.duration;
       selectedCell = null;
       busyMatch = false;
+      runningMatch = true;
+      goalLabel.textContent = `MATCHES: 0/${lvl.minMatches}`;
       statusLabel.textContent = 'PREP BOARD';
-      counterLabel.textContent = `MOVES: ${movesLeft}`;
+      counterLabel.textContent = `TIME: ${timeLeft}s`;
       matchGrid.style.gridTemplateColumns = `repeat(${boardSize}, 1fr)`;
 
       board = Array.from({ length: boardSize }, () => Array(boardSize).fill(''));
@@ -604,6 +625,18 @@
         }
       }
       renderBoard();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!runningMatch) return;
+        timeLeft--;
+        counterLabel.textContent = `TIME: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          runningMatch = false;
+          clearInterval(timerInterval);
+          completeOrFailLevel();
+        }
+      }, 1000);
     }
 
     function renderBoard() {
@@ -655,7 +688,7 @@
     }
 
     async function onTileClick(r, c) {
-      if (busyMatch) return;
+      if (busyMatch || !runningMatch) return;
       if (!selectedCell) {
         selectedCell = { r, c };
         renderBoard();
@@ -685,13 +718,12 @@
         return;
       }
 
-      movesLeft--;
-      counterLabel.textContent = `MOVES: ${movesLeft}`;
-
       const lvl = LEVELS[currentLvlIdx];
       let cascade = 1;
-      while (matches.size > 0) {
+      while (matches.size > 0 && runningMatch) {
         sfx.good();
+        matchesMade++;
+        goalLabel.textContent = `MATCHES: ${matchesMade}/${lvl.minMatches}`;
         const bonus = matches.size >= 4 ? 20 : 0;
         addScore(matches.size * 10 * cascade + bonus);
         matches.forEach(key => {
@@ -720,14 +752,17 @@
       }
 
       busyMatch = false;
-      if (score >= lvl.goal || movesLeft <= 0) {
-        setTimeout(completeOrFailLevel, 250);
+      if (runningMatch && matchesMade >= lvl.minMatches) {
+        runningMatch = false;
+        clearInterval(timerInterval);
+        setTimeout(completeOrFailLevel, 300);
       }
     }
 
     document.getElementById('start-btn').addEventListener('click', launchLevel);
     document.getElementById('retry-btn').addEventListener('click', () => {
       score = 0;
+      levelScore = 0;
       scoreEl.textContent = 0;
       showBriefing(0);
     });
